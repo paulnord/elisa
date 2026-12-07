@@ -20,9 +20,9 @@ server and the tunnel running in separate windows.
 
 ONE-TIME SETUP (KEPLER; SKIP IF ALREADY INSTALLED)
 ------------------------------------------------
-    mkdir -p ~/elisa-kepler-kit && cd ~/elisa-kepler-kit
-    base=https://raw.githubusercontent.com/paulnord/elisa/kepler-local-instructions/docs/kepler
-    curl -fL --fail-early -O "$base/install_elisa.sh" -O "$base/launch_elisa.sh"
+    mkdir -p ~/elisa-kepler-kit && cd ~/elisa-kepler-kit &&
+    base=https://raw.githubusercontent.com/paulnord/elisa/kepler-local-instructions/docs/kepler &&
+    curl -fL --fail-early -O "$base/install_elisa.sh" -O "$base/launch_elisa.sh" &&
     bash ./install_elisa.sh
 
 This installs ELISa 1.0.0 with its web app and Jupyter in
