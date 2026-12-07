@@ -1,5 +1,12 @@
 # Run ELISa in Jupyter on Kepler
 
+| Guide | Instructions | PDF |
+| --- | --- | --- |
+| One-time ELISa installation | [Install guide](INSTALL.md) | [Install PDF](Install_ELISa_Web_App_on_Kepler.pdf) |
+| Point-and-click web app | [Web app guide](WEB_APP.md) | [Web app PDF](Launch_ELISa_Web_App_on_Kepler.pdf) |
+| Jupyter notebooks | Below | [Jupyter PDF](Launch_ELISa_Jupyter_on_Kepler.pdf) |
+| Optional side-by-side dev build | [Dev guide](DEV.md) | |
+
 For a Kepler account with ELISa, Jupyter, and `launch_elisa.sh` already set up. Commands marked **Kepler** run in your SSH session; commands marked **local** run on your Mac or Windows PC.
 
 ## 1. Start Jupyter on Kepler
