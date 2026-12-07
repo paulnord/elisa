@@ -1,6 +1,6 @@
 # Install ELISa 1.0.0 on Kepler
 
-This is the one-time setup for an **existing Kepler account**. It installs ELISa and Jupyter in `~/elisa-release-venv` without modifying PHOEBE.
+This is the one-time setup for an **existing Kepler account**. It installs ELISa, the point-and-click web app, and Jupyter in `~/elisa-release-venv` without modifying PHOEBE.
 
 ## 1. Sign in to Kepler
 
@@ -27,4 +27,4 @@ The installer checks dependencies and registers the **ELISa 1.0.0** notebook ker
 ~/elisa-release-venv/bin/python -c 'import elisa; print("Import OK:", elisa.__file__)'
 ```
 
-On a fresh account, accept the setup defaults. Choose **y** at the final prompt if you want all scientific tables, or press Enter to skip and rerun the import check. Look for **Import OK**. Once verified, use the [separate run guide](README.md).
+On a fresh account, accept the setup defaults. Choose **y** at the final prompt if you want all scientific tables, or press Enter to skip and rerun the import check. Look for **Import OK**. Once verified, use the web app quick-start sheet or the [separate Jupyter run guide](README.md).
