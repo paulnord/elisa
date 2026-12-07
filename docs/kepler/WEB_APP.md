@@ -1,9 +1,17 @@
 # Launch the ELISa web app on Kepler
 
-This is the point-and-click interface on port **7860**, not the [Jupyter notebook server](README.md) on port 8891. It assumes you've followed the [install guide](INSTALL.md).
+This is the point-and-click app, not the [Jupyter notebook server](README.md). Choose the version you already installed:
+
+| Version | Python environment | App port | Setup |
+| --- | --- | --- | --- |
+| ELISa 1.0.0 | `~/elisa-release-venv` | **7860** | [Release install guide](INSTALL.md) |
+| ELISa dev | `~/elisa-dev-venv` | **7861** | [Dev install guide](DEV.md) |
 
 ## 1. Start the app on Kepler
 
+Run **one** of these in your Kepler SSH session and leave it open. Each app listens on Kepler's loopback interface only.
+
+**ELISa 1.0.0**
 ```bash
 ~/elisa-release-venv/bin/python - <<'PY'
 from elisa.ui import launch
@@ -11,23 +19,33 @@ launch(inbrowser=False, server_name="127.0.0.1", server_port=7860, share=False)
 PY
 ```
 
-Leave this Kepler window running. The app listens only on Kepler's loopback interface.
+**ELISa dev**
+```bash
+~/elisa-dev-venv/bin/python - <<'PY'
+from elisa.ui import launch
+launch(inbrowser=False, server_name="127.0.0.1", server_port=7861, share=False)
+PY
+```
 
-## 2. Open the tunnel from Mac Terminal or Windows PowerShell
+## 2. Open the matching tunnel from your Mac or Windows PC
 
-In a second terminal on your own computer:
+Use a second **local** Terminal or PowerShell window. Replace `USER@KEPLER_HOST` with your usual Kepler SSH login.
 
+**ELISa 1.0.0**
 ```sh
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:7860:127.0.0.1:7860 USER@KEPLER_HOST
 ```
 
-Replace `USER@KEPLER_HOST` with your usual Kepler SSH login. Leave the tunnel open.
+**ELISa dev**
+```sh
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:7861:127.0.0.1:7861 USER@KEPLER_HOST
+```
 
-## 3. Open the app on your computer
+Leave the tunnel open. Silence after login is normal.
 
-Go to [http://127.0.0.1:7860](http://127.0.0.1:7860). Look for **Light Curve Modeling**, **Radial Velocity Modeling**, and the fitting tabs.
+## 3. Open the app in your local browser
 
-- **Mac Terminal:** `open http://127.0.0.1:7860`
-- **Windows PowerShell:** `Start-Process 'http://127.0.0.1:7860'`
+- **ELISa 1.0.0:** [http://127.0.0.1:7860](http://127.0.0.1:7860)
+- **ELISa dev:** [http://127.0.0.1:7861](http://127.0.0.1:7861)
 
-To stop, save your work and press Ctrl+C in both windows. For [the optional dev build](DEV.md), use the separate dev environment and port 7861.
+Look for **Light Curve Modeling**, **Radial Velocity Modeling**, and the fitting tabs. The two versions can run side by side on their separate ports. To stop a version, save your work and press **Ctrl+C** in its app and tunnel windows.
