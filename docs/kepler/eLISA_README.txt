@@ -18,6 +18,19 @@ Jupyter notebooks:           http://127.0.0.1:8891
 Each address requires the matching SSH tunnel below. Keep the Kepler
 server and the tunnel running in separate windows.
 
+PDF GUIDES
+----------
+Install ELISa on Kepler:
+    https://github.com/paulnord/elisa/blob/kepler-local-instructions/docs/kepler/Install_ELISa_Web_App_on_Kepler.pdf
+
+Launch the point-and-click web app (stable and dev):
+    https://github.com/paulnord/elisa/blob/kepler-local-instructions/docs/kepler/Launch_ELISa_Web_App_on_Kepler.pdf
+
+Run ELISa in Jupyter:
+    https://github.com/paulnord/elisa/blob/kepler-local-instructions/docs/kepler/Launch_ELISa_Jupyter_on_Kepler.pdf
+
+On Kepler, keep local copies in ~/elisa-kepler-kit/.
+
 ONE-TIME SETUP (KEPLER; SKIP IF ALREADY INSTALLED)
 ------------------------------------------------
     mkdir -p ~/elisa-kepler-kit && cd ~/elisa-kepler-kit &&
