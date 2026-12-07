@@ -1,5 +1,7 @@
 # Run ELISa in Jupyter on Kepler
 
+**On Kepler already?** [Plain-text quick reference: eLISA_README.txt](eLISA_README.txt)
+
 | Guide | Instructions | PDF |
 | --- | --- | --- |
 | One-time ELISa installation | [Install guide](INSTALL.md) | [Install PDF](Install_ELISa_Web_App_on_Kepler.pdf) |
