@@ -31,7 +31,12 @@ If the launcher is in your Kepler home directory instead, use `bash ~/launch_eli
 
 ## 2. Open the tunnel on your Mac or Windows PC
 
-In a second **local** Terminal (Mac) or PowerShell (Windows) window:
+Keep the **first SSH connection** open with the server running on Kepler. Open a **new terminal window on your own computer**:
+
+- **Mac Terminal:** press **Command+N**.
+- **Windows Terminal:** press **Ctrl+Shift+N**. Or open **PowerShell** again from the Start menu.
+
+Run the following `ssh -N -L ...` command in that new window. It starts a **second, separate SSH connection** to Kepler for the tunnel. Do not run it at the Kepler prompt in the first window.
 
 ```sh
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8891:127.0.0.1:8891 USER@KEPLER_HOST
