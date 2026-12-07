@@ -11,6 +11,16 @@
 
 For a Kepler account with ELISa, Jupyter, and `launch_elisa.sh` already set up. Commands marked **Kepler** run in your SSH session; commands marked **local** run on your Mac or Windows PC.
 
+## 0. Sign in to Kepler
+
+In Mac Terminal or Windows PowerShell, run:
+
+```sh
+ssh phoebe@kepler.valpo.edu
+```
+
+If you use a different Kepler account, replace `phoebe` with your username.
+
 ## 1. Start Jupyter on Kepler
 
 ```bash
