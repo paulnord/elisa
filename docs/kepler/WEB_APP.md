@@ -7,6 +7,16 @@ This is the point-and-click app, not the [Jupyter notebook server](README.md). C
 | ELISa 1.0.0 | `~/elisa-release-venv` | **7860** | [Release install guide](INSTALL.md) |
 | ELISa dev | `~/elisa-dev-venv` | **7861** | [Dev install guide](DEV.md) |
 
+## 0. Sign in to Kepler
+
+In Mac Terminal or Windows PowerShell, run:
+
+```sh
+ssh phoebe@kepler.valpo.edu
+```
+
+If you use a different Kepler account, replace `phoebe` with your username.
+
 ## 1. Start the app on Kepler
 
 Run **one** of these in your Kepler SSH session and leave it open. Each app listens on Kepler's loopback interface only.
