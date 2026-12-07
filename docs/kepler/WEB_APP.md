@@ -39,7 +39,12 @@ PY
 
 ## 2. Open the matching tunnel from your Mac or Windows PC
 
-Use a second **local** Terminal or PowerShell window. Replace `USER@KEPLER_HOST` with your usual Kepler SSH login.
+Keep the **first SSH connection** open with the server running on Kepler. Open a **new terminal window on your own computer**:
+
+- **Mac Terminal:** press **Command+N**.
+- **Windows Terminal:** press **Ctrl+Shift+N**. Or open **PowerShell** again from the Start menu.
+
+Run the following `ssh -N -L ...` command in that new window. It starts a **second, separate SSH connection** to Kepler for the tunnel. Do not run it at the Kepler prompt in the first window. Replace `USER@KEPLER_HOST` with your usual Kepler SSH login.
 
 **ELISa 1.0.0**
 ```sh
