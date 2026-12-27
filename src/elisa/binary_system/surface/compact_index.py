@@ -1,4 +1,4 @@
-"""Exact NumPy vertex-index/membership prototype; not integrated into ELISa."""
+"""Exact per-call NumPy vertex-index and visible-membership kernels."""
 import numpy as np
 def prepare(faces,indices,n_points):
     """Sorted unique vertex IDs, same dtype; None means original fallback."""
@@ -36,36 +36,15 @@ def reference(faces,indices,selected_ids,*,dissimilar=False):
         invisible=np.all(~membership,axis=1);partial=~(full|invisible)
     return full,invisible,partial
 
-# Private, explicitly scoped native integration; default off.
-from contextlib import contextmanager
-from contextvars import ContextVar
-from dataclasses import dataclass,field
-from os import getpid
-from elisa import settings
+from dataclasses import dataclass
 @dataclass
 class IndexState:
     audit:bool=False
     allow_dissimilar:bool=False
-    owner_pid:int=field(default_factory=getpid)
     similar:int=0
     dissimilar:int=0
     fallback:int=0
     audited:int=0
-_state=ContextVar('elisa_compact_index',default=None)
-@contextmanager
-def experimental_compact_index(enabled=True,*,audit=False,allow_dissimilar=False):
-    if enabled and (settings.NUMBER_OF_PROCESSES!=1 or settings.NUMBER_OF_MCMC_PROCESSES!=1):raise ValueError('compact index requires serial computation')
-    state=IndexState(audit,allow_dissimilar) if enabled else None;token=_state.set(state)
-    try:yield state
-    finally:_state.reset(token)
-def active_state(binary):
-    state=_state.get()
-    if state is None or state.owner_pid!=getpid():return None
-    if settings.NUMBER_OF_PROCESSES!=1 or settings.NUMBER_OF_MCMC_PROCESSES!=1:return None
-    if binary.eccentricity!=0 or binary.has_spots() or binary.has_pulsations():return None
-    if binary.morphology not in ('detached','semi-detached','over-contact'):return None
-    if not all(getattr(binary,c).synchronicity==1 for c in settings.BINARY_COUNTERPARTS):return None
-    return state
 
 def prepare_object(obj):
     if not all(isinstance(getattr(obj,k,None),np.ndarray) for k in ('normals','faces','points','indices')):return None

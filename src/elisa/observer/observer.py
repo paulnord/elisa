@@ -16,6 +16,7 @@ from elisa.base.error import (
     raise_elisa_unexpected_error,
 )
 from elisa.binary_system.curves.community import RadialVelocitySystem
+from elisa.binary_system.surface.visibility_backend import compact_visibility_eligible, validate_visibility_backend
 from elisa.conf.enums import NormalizationKind, RVMethod
 from elisa.logger import getLogger
 from elisa.observer import utils as outils
@@ -149,6 +150,8 @@ class Observer:
             self,
             passband: str | list[str] | None = None,
             system: BinarySystem | SingleSystem | None = None,
+            *,
+            visibility_backend: str = "stock",
     ) -> None:
         r"""Initialize an Observer instance.
 
@@ -158,7 +161,10 @@ class Observer:
         :type passband: str | list[str] | None
         :param system: System instance (BinarySystem or SingleSystem) to observe.
         :type system: object | None
+        :param visibility_backend: Eclipse coverage implementation, "stock" (default) or
+            experimental serial "compact" for quiet circular synchronous binaries.
         """
+        self.visibility_backend = visibility_backend
         if passband is None:
             passband = []
         logger.info("initialising Observer instance")
@@ -185,6 +191,16 @@ class Observer:
 
         self.plot = Plot(self)
         self.observe = Observables(self)
+
+    @property
+    def visibility_backend(self) -> str:
+        """Fit-local eclipse coverage backend; unsupported geometry uses stock."""
+        # Observers deserialized from older versions have no backend field.
+        return getattr(self, "_visibility_backend", "stock")
+
+    @visibility_backend.setter
+    def visibility_backend(self, value: str) -> None:
+        self._visibility_backend = validate_visibility_backend(value)
 
     @property
     def system_cls(self) -> type:
@@ -375,6 +391,11 @@ class Observer:
             "position_method": position_method,
         }
 
+        if self.visibility_backend == "compact":
+            from elisa.binary_system.system import BinarySystem  # avoid import cycle
+
+            if isinstance(self._system, BinarySystem) and compact_visibility_eligible(self._system):
+                lc_kwargs["_visibility_backend"] = "compact"
         curves = self._system.compute_lightcurve(**lc_kwargs)
 
         # remap unique phases back to original phase interval

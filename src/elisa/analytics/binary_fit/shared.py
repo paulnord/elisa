@@ -58,6 +58,7 @@ from elisa.binary_system.system import BinarySystem
 from elisa.conf.enums import NormalizationKind, SamplingMethod
 from elisa.logger import getPersistentLogger
 from elisa.observer.observer import Observer
+from elisa.binary_system.surface.visibility_backend import validate_visibility_backend
 from elisa.observer.utils import normalize_light_curve
 from elisa.utils import is_empty
 
@@ -609,8 +610,10 @@ class AbstractLCFit(AbstractFit):
             * ``samples`` - SamplingMethod, a legacy string value, or a manual phase list/array.
         :type kwargs: Any
         """
+        visibility_backend = validate_visibility_backend(kwargs.pop("visibility_backend", "stock"))
         x0.validate_lc_parameters(getattr(self, "MORPHOLOGY", "detached"))
         super().set_up(x0, data, passband, observer_system_cls=kwargs.get("observer_system_cls"))
+        self.observer.visibility_backend = visibility_backend
         self.discretization = kwargs.pop("discretization")
         self.interp_treshold = kwargs.pop("interp_treshold")
         self.normalize_data(kind=NormalizationKind.AVERAGE)
@@ -813,6 +816,7 @@ class AbstractLCFit(AbstractFit):
 
         observer = Observer(passband="bolometric", system=None)
         observer.system_cls = self.observer.system_cls
+        observer.visibility_backend = self.observer.visibility_backend
         try:
             synthetic = lc_model.synthetic_binary(x, self.discretization, observer, **kwargs)
             synthetic, _ = normalize_light_curve(synthetic, kind=NormalizationKind.AVERAGE)

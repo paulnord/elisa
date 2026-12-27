@@ -316,6 +316,11 @@ class AnalyticsTask(metaclass=ABCMeta):  # noqa: B024
           sampling in phase), ``SamplingMethod.ADAPTIVE`` (equidistant sampling
           on curve), or a manual phase list/array. Legacy string values are accepted.
 
+        - **visibility_backend** (:class:`str`) - "stock" (default) or experimental
+          "compact" eclipse coverage. This selects evaluation code, not the optimizer.
+          Compact requires serial observation/MCMC settings and falls back to stock
+          for unsupported geometry. Not accepted for radial-velocity fitting.
+
         **kwargs options for least_squares:**
 
         Passes arguments of scipy.optimize.least_squares method except `fun`, `x0`,
@@ -342,6 +347,8 @@ class AnalyticsTask(metaclass=ABCMeta):  # noqa: B024
           sampling in phase), ``SamplingMethod.ADAPTIVE`` (equidistant sampling
           on curve), or a manual phase list/array. Legacy string values are accepted.
         """
+        if "visibility_backend" in kwargs and isinstance(self, RVBinaryAnalyticsTask):
+            raise_elisa_operation_input_error("visibility_backend applies only to light-curve fits.")
         if isinstance(x0, dict):
             # Fit outputs are valid seeds for another fit, but their result-only
             # metadata is not part of the strict initial-parameter representation.

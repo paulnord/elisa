@@ -517,6 +517,7 @@ class LightCurveFit(MCMCFit, AbstractLCFit):
         percentiles: list | None = None,
         interp_treshold: int | None = None,
         samples: SamplingMethod | str | list | NDArray = SamplingMethod.UNIFORM,
+        visibility_backend: str = "stock",
         progress: bool = False,
         save: bool = True,
         fit_id: str | None = None,
@@ -560,6 +561,8 @@ class LightCurveFit(MCMCFit, AbstractLCFit):
             interpolated using model containing equidistant points. If None, uses
             settings.MAX_CURVE_DATAPOINTS.
         :type interp_treshold: int | None
+        :param visibility_backend: "stock" (default) or experimental serial "compact"
+            eclipse coverage implementation. This does not change the numerical optimizer.
         :param samples: SamplingMethod.UNIFORM (equidistant in phase),
             SamplingMethod.ADAPTIVE (equidistant on curve), or a manual phase
             list/array. Legacy string values remain accepted. Defaults to UNIFORM.
@@ -583,6 +586,7 @@ class LightCurveFit(MCMCFit, AbstractLCFit):
             interp_treshold=(settings.MAX_CURVE_DATAPOINTS if interp_treshold is None else interp_treshold),
             observer_system_cls=BinarySystem,
             samples=samples,
+            visibility_backend=visibility_backend,
         )
 
         ndim: int = len(self.initial_vector)

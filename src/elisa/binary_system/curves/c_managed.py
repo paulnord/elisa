@@ -14,6 +14,7 @@ from elisa.binary_system.curves import utils as crv_utils
 from elisa.binary_system.orbit.container import OrbitalSupplements
 from elisa.binary_system.surface.coverage import compute_surface_coverage
 from elisa.binary_system.surface import compact_index, projected_area
+from elisa.binary_system.surface.visibility_backend import compact_visibility_eligible
 from elisa.binary_system.curves import lc_point
 from elisa.binary_system.surface.mesh import add_spots_to_mesh
 
@@ -66,8 +67,13 @@ def produce_circ_sync_curves_mp(
 
     curves = {key: np.zeros(phase_batch.shape) for key in crv_labels}
 
-    index_state = compact_index.active_state(binary) if curves_fn is lc_point.compute_lc_on_pos else None
-    area_state = projected_area.active_state(binary) if curves_fn is lc_point.compute_lc_on_pos else None
+    compact = (
+        kwargs.pop("_visibility_backend", "stock") == "compact"
+        and curves_fn is lc_point.compute_lc_on_pos
+        and compact_visibility_eligible(binary)
+    )
+    index_state = compact_index.IndexState() if compact else None
+    area_state = projected_area.AreaState() if compact else None
     for pos_idx, position in enumerate(orbital_motion):
         on_pos = bsutils.move_sys_onpos(initial_system, position, on_copy=True)
 

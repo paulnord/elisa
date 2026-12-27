@@ -1,32 +1,13 @@
 """Private exact 2D triangle projection area path, disabled by default."""
-from contextlib import contextmanager
-from contextvars import ContextVar
-from dataclasses import dataclass,field
-from os import getpid
+from dataclasses import dataclass
 import numpy as np
-from elisa import settings,utils
+from elisa import utils
 @dataclass
 class AreaState:
     audit:bool=False
-    owner_pid:int=field(default_factory=getpid)
     calls:int=0
     fallback:int=0
     audited:int=0
-_state=ContextVar('elisa_projection_area',default=None)
-@contextmanager
-def experimental_projected_area(enabled=True,*,audit=False):
-    if enabled and (settings.NUMBER_OF_PROCESSES!=1 or settings.NUMBER_OF_MCMC_PROCESSES!=1):raise ValueError('projection area requires serial computation')
-    s=AreaState(audit) if enabled else None;token=_state.set(s)
-    try:yield s
-    finally:_state.reset(token)
-def active_state(binary):
-    s=_state.get()
-    if s is None or s.owner_pid!=getpid():return None
-    if settings.NUMBER_OF_PROCESSES!=1 or settings.NUMBER_OF_MCMC_PROCESSES!=1:return None
-    if binary.eccentricity!=0 or binary.has_spots() or binary.has_pulsations():return None
-    if binary.morphology not in ('detached','semi-detached','over-contact'):return None
-    if not all(getattr(binary,c).synchronicity==1 for c in settings.BINARY_COUNTERPARTS):return None
-    return s
 
 def areas(points,faces):
     """Only stock float64 2D coordinates, nonnegative valid triangular indices.

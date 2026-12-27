@@ -21,7 +21,7 @@ from elisa.analytics.models import cost_fns
 from elisa.analytics.models import lc as lc_model
 from elisa.analytics.models import rv as rv_model
 from elisa.analytics.params import parameters
-from elisa.base.error import ElisaLookupError, raise_elisa_unexpected_error
+from elisa.base.error import ElisaLookupError, raise_elisa_operation_input_error, raise_elisa_unexpected_error
 from elisa.base.types import FLOAT
 from elisa.binary_system.curves.community import RadialVelocitySystem
 from elisa.binary_system.system import BinarySystem
@@ -163,6 +163,7 @@ class LightCurveFit(AbstractLCFit, metaclass=ABCMeta):
         discretization: Float = 5.0,
         interp_treshold: int | None = None,
         samples: SamplingMethod | str | list | NDArray = SamplingMethod.UNIFORM,
+        visibility_backend: str = "stock",
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Fit light curve using non-linear least squares optimization.
@@ -181,6 +182,8 @@ class LightCurveFit(AbstractLCFit, metaclass=ABCMeta):
             interpolated using equidistant points. If None, uses MAX_CURVE_DATAPOINTS
             from settings.
         :type interp_treshold: int | None
+        :param visibility_backend: "stock" (default) or experimental serial "compact"
+            eclipse coverage implementation. This does not change the numerical optimizer.
         :param samples: SamplingMethod.UNIFORM (equidistant in phase),
             SamplingMethod.ADAPTIVE (equidistant on curve), or a manual phase
             list/array. Legacy string values remain accepted. Defaults to UNIFORM.
@@ -205,6 +208,7 @@ class LightCurveFit(AbstractLCFit, metaclass=ABCMeta):
             interp_treshold=(settings.MAX_CURVE_DATAPOINTS if interp_treshold is None else interp_treshold),
             observer_system_cls=BinarySystem,
             samples=samples,
+            visibility_backend=visibility_backend,
         )
 
         initial_vector: NDArray = np.asarray(
@@ -400,6 +404,8 @@ class CentralRadialVelocity(AbstractRVFit):
         :return: Optimized model parameters in standard JSON format.
         :rtype: dict[str, Any]
         """
+        if "visibility_backend" in kwargs:
+            raise_elisa_operation_input_error("visibility_backend applies only to light-curve fits.")
         self.set_up(x0, data, observer_system_cls=RadialVelocitySystem)
         logger.info("fitting radial velocity light curve...")
 

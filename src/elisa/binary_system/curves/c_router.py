@@ -175,12 +175,15 @@ def produce_circular_sync_curves(
     :return: Calculated curves.
     :rtype: dict[str, NDArray[Float]]
     """
+    visibility_backend = kwargs.pop("_visibility_backend", "stock")
     crv_utils.prep_surface_params(
         initial_system,
         return_values=False,
         write_to_containers=True,
         **kwargs,
     )
+    if visibility_backend == "compact":
+        kwargs["_visibility_backend"] = visibility_backend
     fn = c_managed.produce_circ_sync_curves_mp
     fn_args = (binary, initial_system, crv_labels, curve_fn)
     return manage_observations(
