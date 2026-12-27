@@ -13,6 +13,8 @@ from elisa.binary_system.container import OrbitalPositionContainer
 from elisa.binary_system.curves import utils as crv_utils
 from elisa.binary_system.orbit.container import OrbitalSupplements
 from elisa.binary_system.surface.coverage import compute_surface_coverage
+from elisa.binary_system.surface import compact_index, projected_area
+from elisa.binary_system.curves import lc_point
 from elisa.binary_system.surface.mesh import add_spots_to_mesh
 
 if TYPE_CHECKING:
@@ -64,16 +66,27 @@ def produce_circ_sync_curves_mp(
 
     curves = {key: np.zeros(phase_batch.shape) for key in crv_labels}
 
+    index_state = compact_index.active_state(binary) if curves_fn is lc_point.compute_lc_on_pos else None
+    area_state = projected_area.active_state(binary) if curves_fn is lc_point.compute_lc_on_pos else None
     for pos_idx, position in enumerate(orbital_motion):
         on_pos = bsutils.move_sys_onpos(initial_system, position, on_copy=True)
 
-        compute_surface_coverage(
-            on_pos,
-            binary.semi_major_axis,
-            in_eclipse=in_eclipse[pos_idx],
-            return_values=False,
-            write_to_containers=True,
-        )
+        if in_eclipse[pos_idx] and (index_state is not None or area_state is not None):
+            optional = {}
+            if index_state is not None:optional["_compact_index_state"] = index_state
+            if area_state is not None:optional["_projected_area_state"] = area_state
+            compute_surface_coverage(
+                on_pos, binary.semi_major_axis, in_eclipse=in_eclipse[pos_idx],
+                return_values=False, write_to_containers=True, **optional,
+            )
+        else:
+            compute_surface_coverage(
+                on_pos,
+                binary.semi_major_axis,
+                in_eclipse=in_eclipse[pos_idx],
+                return_values=False,
+                write_to_containers=True,
+            )
 
         curves = curves_fn(curves, pos_idx, crv_labels, on_pos)
 

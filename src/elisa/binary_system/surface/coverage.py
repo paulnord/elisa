@@ -16,6 +16,7 @@ from elisa.base.error import (
 from elisa.base.surface import coverage as bcoverage
 from elisa.base.types import BOOL, FLOAT, INT
 from elisa.binary_system import utils as bsutils
+from elisa.binary_system.surface import compact_index, projected_area
 from elisa.conf.enums import IntersectionBackend
 from elisa.logger import getLogger
 
@@ -104,6 +105,7 @@ def partial_visible_faces_surface_coverage(
     faces: NDArray[Int],
     normals: NDArray[Float],
     hull: NDArray[Float],
+    *, _projected_area_state=None,
 ) -> NDArray[Float]:
     """Compute surface coverage of partially visible faces.
 
@@ -125,11 +127,14 @@ def partial_visible_faces_surface_coverage(
     # before thresholding could hide infinities or assembly receives invalid data.
     try:
         with np.errstate(divide="raise", invalid="raise", over="raise"):
-            inplane_points_3d = np.column_stack((points, np.zeros(points.shape[0])))
-            inplane_surface_area = utils.triangle_areas(
-                triangles=faces,
-                points=inplane_points_3d,
-            )
+            if _projected_area_state is None:
+                inplane_points_3d = np.column_stack((points, np.zeros(points.shape[0])))
+                inplane_surface_area = utils.triangle_areas(
+                    triangles=faces,
+                    points=inplane_points_3d,
+                )
+            else:
+                inplane_surface_area = projected_area.native_areas(points, faces, _projected_area_state)
             correction_cosine = utils.calculate_cos_theta_los_x(normals)
             if not np.all(np.isfinite(inplane_surface_area)) or not np.all(np.isfinite(correction_cosine)):
                 raise_elisa_numeric_error("Partial-face projection areas and correction cosines must be finite.")
@@ -252,6 +257,7 @@ def visibility_similar_objects(
     undercover_object: StarContainer,
     undercover_visible_point_indices: NDArray[Int],
     cover_outline: mpltpath.Path,
+    *, _compact=None, _index_state=None,
 ) -> tuple[NDArray[NP_BOOL_], NDArray[NP_BOOL_], NDArray[NP_BOOL_]]:
     """Determine face visibility during eclipse for similarly sized objects.
 
@@ -279,6 +285,8 @@ def visibility_similar_objects(
     )
 
     undercover_visible_point_indices = undercover_visible_point_indices[out_of_bound]
+    if _compact is not None:
+        return compact_index.native_masks(undercover_object, undercover_visible_point_indices, _compact, _index_state, dissimilar=False)
     undercover_faces = np.full(undercover_object.normals.shape, -1, dtype=INT)
     undercover_faces[undercover_object.indices] = undercover_object.faces[undercover_object.indices]
 
@@ -298,6 +306,7 @@ def visibility_disimilar_objects(
     undercover_object: StarContainer,
     undercover_visible_point_indices: NDArray[Int],
     cover_outline: mpltpath.Path,
+    *, _compact=None, _index_state=None,
 ) -> tuple[NDArray[NP_BOOL_], NDArray[NP_BOOL_], NDArray[NP_BOOL_]]:
     """Determine face visibility during eclipse for dissimilar-sized objects.
 
@@ -333,6 +342,8 @@ def visibility_disimilar_objects(
     out_of_bound = ~in_bound
 
     undercover_visible_point_indices = undercover_visible_point_indices[out_of_bound]
+    if _compact is not None:
+        return compact_index.native_masks(undercover_object, undercover_visible_point_indices, _compact, _index_state, dissimilar=True)
     undercover_faces = np.full(undercover_object.normals.shape, -1, dtype=INT)
     undercover_faces[undercover_object.indices] = undercover_object.faces[undercover_object.indices]
 
@@ -355,6 +366,8 @@ def compute_surface_coverage(
     in_eclipse: bool = True,
     return_values: bool = True,
     write_to_containers: bool = False,
+    _compact_index_state=None,
+    _projected_area_state=None,
 ) -> dict[str, NDArray[Float]] | None:
     """Compute surface coverage of faces for a given orbital position.
 
@@ -390,14 +403,24 @@ def compute_surface_coverage(
         ) / 1e6
 
         cover_object_obs_visible_projection = utils.get_visible_projection(cover_object)
-        undercover_object_obs_visible_projection = utils.get_visible_projection(
-            undercover_object,
-        )
-
-        # indices of points on near side
-        undercover_visible_point_indices = np.unique(
-            undercover_object.faces[undercover_object.indices],
-        )
+        prepared = None
+        if _compact_index_state is not None:
+            # Deliberately keep default dissimilar branch stock until separately enabled.
+            if _compact_index_state.allow_dissimilar or not test_size_similarity(cover_object, undercover_object):
+                prepared = compact_index.prepare_object(undercover_object)
+            if prepared is None:
+                _compact_index_state.fallback += 1
+        if prepared is None:
+            undercover_object_obs_visible_projection = utils.get_visible_projection(undercover_object)
+            undercover_visible_point_indices = np.unique(undercover_object.faces[undercover_object.indices])
+        else:
+            _, undercover_visible_point_indices = prepared
+            undercover_object_obs_visible_projection = utils.plane_projection(undercover_object.points[undercover_visible_point_indices], "yz")
+            if _compact_index_state.audit:
+                ref_ids = np.unique(undercover_object.faces[undercover_object.indices])
+                ref_proj = utils.get_visible_projection(undercover_object)
+                assert ref_ids.dtype==undercover_visible_point_indices.dtype and ref_ids.tobytes()==undercover_visible_point_indices.tobytes()
+                assert ref_proj.dtype==undercover_object_obs_visible_projection.dtype and ref_proj.shape==undercover_object_obs_visible_projection.shape and ref_proj.tobytes()==undercover_object_obs_visible_projection.tobytes()
 
         # outline of the eclipsing component
         bb_path = get_eclipse_boundary_path(cover_object_obs_visible_projection)
@@ -409,9 +432,13 @@ def compute_surface_coverage(
             undercover_visible_point_indices,
             bb_path,
         )
-        full_visible, _invisible, partial_visible = (
-            visibility_disimilar_objects(*args) if similar_size_test else visibility_similar_objects(*args)
-        )
+        visibility_fn = visibility_disimilar_objects if similar_size_test else visibility_similar_objects
+        if prepared is None:
+            full_visible, _invisible, partial_visible = visibility_fn(*args)
+        else:
+            full_visible, _invisible, partial_visible = visibility_fn(
+                *args, _compact=prepared, _index_state=_compact_index_state,
+            )
 
         # process partial and full visible faces (get surface area of 3d polygon)
         # of undercover object
@@ -431,12 +458,19 @@ def compute_surface_coverage(
                    "occulting boundary path; received None.")
             raise_elisa_unexpected_error(msg)
 
-        partial_coverage = partial_visible_faces_surface_coverage(
-            points=undercover_object_pts_projection,
-            faces=partial_visible_faces,
-            normals=partial_visible_normals,
-            hull=bb_path.vertices,
-        )
+        if _projected_area_state is None:
+            partial_coverage = partial_visible_faces_surface_coverage(
+                points=undercover_object_pts_projection,
+                faces=partial_visible_faces,
+                normals=partial_visible_normals,
+                hull=bb_path.vertices,
+            )
+        else:
+            partial_coverage = partial_visible_faces_surface_coverage(
+                points=undercover_object_pts_projection, faces=partial_visible_faces,
+                normals=partial_visible_normals, hull=bb_path.vertices,
+                _projected_area_state=_projected_area_state,
+            )
         partial_coverage[partial_coverage < surface_noise_threshold] = 0.0
     else:
         full_visible, _invisible, partial_visible = visibility_out_of_eclipse(
