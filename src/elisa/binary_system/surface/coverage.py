@@ -125,11 +125,30 @@ def partial_visible_faces_surface_coverage(
     # before thresholding could hide infinities or assembly receives invalid data.
     try:
         with np.errstate(divide="raise", invalid="raise", over="raise"):
-            inplane_points_3d = np.column_stack((points, np.zeros(points.shape[0])))
-            inplane_surface_area = utils.triangle_areas(
-                triangles=faces,
-                points=inplane_points_3d,
-            )
+            # For ordinary 2D float64 triangles, only the z component of the
+            # cross product is nonzero. Keep sqrt(square) to match the stock
+            # norm's overflow and underflow behavior.
+            if (
+                type(points) is np.ndarray and points.dtype == np.float64
+                and points.ndim == 2 and points.shape[1] == 2
+                and type(faces) is np.ndarray and faces.ndim == 2
+                and faces.shape[1] == 3 and faces.dtype.kind in "iu"
+            ):
+                projected_faces = points[faces]
+            else:
+                projected_faces = None
+
+            if projected_faces is not None and np.isfinite(projected_faces).all():
+                edge_a = projected_faces[:, 1] - projected_faces[:, 0]
+                edge_b = projected_faces[:, 2] - projected_faces[:, 0]
+                cross = edge_a[:, 0] * edge_b[:, 1] - edge_a[:, 1] * edge_b[:, 0]
+                inplane_surface_area = 0.5 * np.sqrt(cross * cross)
+            else:
+                inplane_points_3d = np.column_stack((points, np.zeros(points.shape[0])))
+                inplane_surface_area = utils.triangle_areas(
+                    triangles=faces,
+                    points=inplane_points_3d,
+                )
             correction_cosine = utils.calculate_cos_theta_los_x(normals)
             if not np.all(np.isfinite(inplane_surface_area)) or not np.all(np.isfinite(correction_cosine)):
                 raise_elisa_numeric_error("Partial-face projection areas and correction cosines must be finite.")
