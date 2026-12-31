@@ -58,6 +58,35 @@ def test_partial_coverage_preserves_finite_projected_area_correction() -> None:
     np.testing.assert_allclose(result, [0.8])
 
 
+@pytest.mark.parametrize("dtype", [np.float64, np.float32, np.int64])
+def test_projected_triangle_area_matches_stock_norm(dtype: type) -> None:
+    points = np.array([[0, 0], [3, 0], [0, 2], [1, 1]], dtype=dtype)
+    faces = np.array([[0, 1, 2], [0, 2, 1], [3, 3, 3], [0, -1, 2]])
+    normals = np.tile([-1.0, 0.0, 0.0], (len(faces), 1))
+    reference = coverage.utils.triangle_areas(
+        faces, np.column_stack((points, np.zeros(len(points)))),
+    )
+    with patch.object(coverage, "_calculate_intersection_areas", return_value=np.zeros(len(faces))):
+        result = coverage.partial_visible_faces_surface_coverage(points, faces, normals, HULL)
+    assert result.dtype == reference.dtype
+    assert result.tobytes() == reference.tobytes()
+
+
+@pytest.mark.parametrize("scale", [1e-100, 1e100])
+def test_projected_area_preserves_stock_norm_numeric_limits(scale: float) -> None:
+    points = np.array([[0.0, 0.0], [scale, 0.0], [0.0, scale]])
+    faces = np.array([[0, 1, 2]])
+    normals = np.array([[-1.0, 0.0, 0.0]])
+    with patch.object(coverage, "_calculate_intersection_areas", return_value=np.zeros(1)):
+        if scale > 1.0:
+            with pytest.raises(ElisaNumericError, match="Partial-face coverage could not be computed") as caught:
+                coverage.partial_visible_faces_surface_coverage(points, faces, normals, HULL)
+            assert isinstance(caught.value.__cause__, FloatingPointError)
+        else:
+            result = coverage.partial_visible_faces_surface_coverage(points, faces, normals, HULL)
+            assert result.tobytes() == np.zeros(1).tobytes()
+
+
 def test_degenerate_eclipse_outline_rejects_candidate_with_original_cause() -> None:
     from scipy.spatial import QhullError
 
